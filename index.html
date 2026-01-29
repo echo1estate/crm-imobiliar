@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM Imobiliar Offline</title>
+
+<style>
+body { font-family: Arial, sans-serif; background:#f4f6f8; padding:20px; }
+h1 { text-align:center; }
+
+.controls, form, table {
+  background:#fff;
+  padding:15px;
+  border-radius:8px;
+  margin-bottom:20px;
+}
+
+input, textarea, select, button {
+  width:100%;
+  padding:8px;
+  margin:5px 0;
+}
+
+button {
+  background:#2c7be5;
+  color:white;
+  border:none;
+  cursor:pointer;
+}
+
+table {
+  width:100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  border-bottom:1px solid #ddd;
+  padding:8px;
+}
+
+.actions button {
+  width:auto;
+  margin-right:5px;
+}
+</style>
+</head>
+<body>
+
+<h1>CRM Imobiliar</h1>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="Caută după nume...">
+
+  <select id="sortBuget">
+    <option value="">Sortează după buget</option>
+    <option value="asc">Buget crescător</option>
+    <option value="desc">Buget descrescător</option>
+  </select>
+
+  <input type="text" id="filterZona" placeholder="Filtrează după zonă">
+</div>
+
+<form id="clientForm">
+  <input type="text" id="nume" placeholder="Nume client" required>
+  <input type="tel" id="telefon" placeholder="Telefon" required>
+  <input type="number" id="buget" placeholder="Buget (€)" required>
+  <input type="text" id="zona" placeholder="Zonă de interes" required>
+  <textarea id="notite" placeholder="Notițe"></textarea>
+  <button type="submit">Salvează client</button>
+</form>
+
+<table>
+<thead>
+<tr>
+  <th>Nume</th>
+  <th>Telefon</th>
+  <th>Buget (€)</th>
+  <th>Zonă</th>
+  <th>Notițe</th>
+  <th>Acțiuni</th>
+</tr>
+</thead>
+<tbody id="listaClienti"></tbody>
+</table>
+
+<script>
+let clienti = JSON.parse(localStorage.getItem("clienti")) || [];
+let editIndex = null;
+
+const searchInput = document.getElementById("search");
+const sortBuget = document.getElementById("sortBuget");
+const filterZona = document.getElementById("filterZona");
+
+searchInput.oninput = afiseazaClienti;
+sortBuget.onchange = afiseazaClienti;
+filterZona.oninput = afiseazaClienti;
+
+function afiseazaClienti() {
+  let filtrati = [...clienti];
+
+  // Căutare după nume
+  const search = searchInput.value.toLowerCase();
+  if (search) {
+    filtrati = filtrati.filter(c =>
+      c.nume.toLowerCase().includes(search)
+    );
+  }
+
+  // Filtrare zonă
+  const zona = filterZona.value.toLowerCase();
+  if (zona) {
+    filtrati = filtrati.filter(c =>
+      c.zona.toLowerCase().includes(zona)
+    );
+  }
+
+  // Sortare buget
+  if (sortBuget.value === "asc") {
+    filtrati.sort((a,b) => a.buget - b.buget);
+  }
+  if (sortBuget.value === "desc") {
+    filtrati.sort((a,b) => b.buget - a.buget);
+  }
+
+  const lista = document.getElementById("listaClienti");
+  lista.innerHTML = "";
+
+  filtrati.forEach((c) => {
+    const i = clienti.indexOf(c);
+    lista.innerHTML += `
+      <tr>
+        <td>${c.nume}</td>
+        <td>${c.telefon}</td>
+        <td>${c.buget}</td>
+        <td>${c.zona}</td>
+        <td>${c.notite}</td>
+        <td class="actions">
+          <button onclick="editeaza(${i})">✏️</button>
+          <button onclick="sterge(${i})">🗑️</button>
+        </td>
+      </tr>`;
+  });
+}
+
+document.getElementById("clientForm").addEventListener("submit", e => {
+  e.preventDefault();
+
+  const client = {
+    nume: nume.value,
+    telefon: telefon.value,
+    buget: Number(buget.value),
+    zona: zona.value,
+    notite: notite.value
+  };
+
+  if (editIndex === null) {
+    clienti.push(client);
+  } else {
+    clienti[editIndex] = client;
+    editIndex = null;
+  }
+
+  localStorage.setItem("clienti", JSON.stringify(clienti));
+  e.target.reset();
+  afiseazaClienti();
+});
+
+function editeaza(i) {
+  const c = clienti[i];
+  nume.value = c.nume;
+  telefon.value = c.telefon;
+  buget.value = c.buget;
+  zona.value = c.zona;
+  notite.value = c.notite;
+  editIndex = i;
+}
+
+function sterge(i) {
+  if (confirm("Ștergi clientul?")) {
+    clienti.splice(i, 1);
+    localStorage.setItem("clienti", JSON.stringify(clienti));
+    afiseazaClienti();
+  }
+}
+
+afiseazaClienti();
+</script>
+
+</body>
+</html>
